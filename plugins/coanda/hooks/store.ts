@@ -69,6 +69,11 @@ async function changeSetup($: Keeper, change: (now: Setup) => Setup) {
   await updateSetupSeen($, () => next)
 }
 
+// A part of the band turned off (or back on) by the person; kept in the setup across sessions.
+export async function setPartOff($: Keeper, part: Setup['partsOff'][number], off: boolean) {
+  await changeSetup($, now => ({ ...now, partsOff: off ? [...now.partsOff.filter(one => one !== part), part] : now.partsOff.filter(one => one !== part) }))
+}
+
 export async function setFocus($: Keeper, focus: Setup['focus']) {
   await changeSetup($, now => ({ ...now, focus }))
 }

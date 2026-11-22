@@ -41,16 +41,40 @@ export const LABEL_WIDTH = 16
 // The field of a headed step, in cells (Nicolas's canvas, 14 Nov: 65).
 const STEP_FIELD = 65
 
-// The breathing circle (box breathing: in 4 s, hold 4 s, out 4 s, hold 4 s = 16 s). One Dusk circle,
-// CSS keyframes inside the SVG (the way the lamp animates, which the host draws); the caption is a fixed
-// native Text, since words cannot change without a script. Reduced motion holds it still at mid size.
+// The breathing circle (box breathing: in 4 s, hold 4 s, out 4 s, hold 4 s = 16 s), drawn the way
+// meditation apps do (Apple Watch Breathe, Headspace; Nicolas approved the mockup, 22 Nov 2026): one Dusk
+// circle centred under the Working line, a faint ring at its full size, and the phase word under it,
+// switching in step with the circle. CSS keyframes inside the SVG (the way the lamp animates), since the
+// band has no script. A light native line above invites; reduced motion holds the circle still, no words.
 export const BREATHE_SECONDS = 16
-export const BREATHE_SVG =
-  `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">` +
-  `<style>.b{animation:b ${BREATHE_SECONDS}s linear infinite}` +
-  `@keyframes b{0%{r:5px;animation-timing-function:ease-in-out}25%{r:12px}50%{r:12px;animation-timing-function:ease-in-out}75%{r:5px}100%{r:5px}}` +
-  `@media (prefers-reduced-motion:reduce){.b{animation:none;r:8px}}</style>` +
-  `<circle class="b" cx="14" cy="14" r="5" fill="#5663A8"/></svg>`
+// 220 x 80 px: the circle takes 3 rows (60 px), the phase word 1 row (20 px).
+export const BREATHE_W = 220
+export const BREATHE_H = 80
+export const BREATHE_ROWS = 4
+
+const esc = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+export const breatheSvg = (words: { in: string; hold: string; out: string }): string => {
+  const phase = (text: string, at: number) => `<text class="p p${at}" x="110" y="75" text-anchor="middle">${esc(text)}</text>`
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${BREATHE_W}" height="${BREATHE_H}" viewBox="0 0 ${BREATHE_W} ${BREATHE_H}">` +
+    `<style>.r{fill:none;stroke:${DUSK};stroke-opacity:.35;stroke-width:1}` +
+    `.b{fill:${DUSK};fill-opacity:.85;animation:b ${BREATHE_SECONDS}s linear infinite}` +
+    `@keyframes b{0%{r:10px;animation-timing-function:ease-in-out}25%{r:26px}50%{r:26px;animation-timing-function:ease-in-out}75%{r:10px}100%{r:10px}}` +
+    `.p{font:13px system-ui,-apple-system,sans-serif;fill:#6b6a65;opacity:0;animation:p ${BREATHE_SECONDS}s linear infinite}` +
+    `@keyframes p{0%{opacity:0}3%{opacity:1}22%{opacity:1}25%{opacity:0}100%{opacity:0}}` +
+    `.p2{animation-delay:4s}.p3{animation-delay:8s}.p4{animation-delay:12s}` +
+    `@media (prefers-color-scheme:dark){.p{fill:#a6a59f}}` +
+    `@media (prefers-reduced-motion:reduce){.b{animation:none;r:18px}.p{animation:none}}</style>` +
+    `<circle class="r" cx="110" cy="30" r="26"/><circle class="b" cx="110" cy="30" r="10"/>` +
+    phase(words.in, 1) + phase(words.hold, 2) + phase(words.out, 3) + phase(words.hold, 4) +
+    `</svg>`
+  )
+}
+
+const breatheWords = () => ({ in: t('breathe.in'), hold: t('breathe.hold'), out: t('breathe.out') })
+const isBreatheOff = (b: BandButton): boolean => b.action.kind === 'breatheOff'
 
 export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JSX.Element {
   const { Box, Button, Text } = draw.ui
@@ -154,14 +178,6 @@ export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JS
           {hasLine && (
             <Box flexDirection="row" flexWrap="wrap" alignItems="flex-start" gap={1}>
               {first !== undefined && <Box flexShrink={1} minWidth={0}>{firstLine(r, first)}</Box>}
-              {r.breathe === true && Svg !== undefined && (
-                <Box key="breathe" flexDirection="row" alignItems="center" gap={1} flexShrink={0}>
-                  <Svg source={BREATHE_SVG} alt={t('breathe.alt')} width={28} height={28} isInteractive />
-                  <Text size="caption" color={MUTED}>
-                    {t('breathe.caption')}
-                  </Text>
-                </Box>
-              )}
               {r.chip !== undefined && (
                 <Box flexShrink={0}>
                   <Text size="caption" color={RISK}>
@@ -176,6 +192,15 @@ export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JS
                   </Text>
                 </Box>
               )}
+            </Box>
+          )}
+          {r.breathe === true && Svg !== undefined && (
+            <Box key="breathe" flexDirection="column" alignItems="center">
+              <Text size="caption" color={MUTED}>
+                {t('breathe.invite')}
+              </Text>
+              <Svg source={breatheSvg(breatheWords())} alt={t('breathe.alt')} width={BREATHE_W} height={BREATHE_H} isInteractive />
+              <Box flexDirection="row">{r.buttons.filter(isBreatheOff).map(button)}</Box>
             </Box>
           )}
           {r.note !== undefined && (
@@ -210,9 +235,9 @@ export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JS
               {r.fieldNote}
             </Text>
           )}
-          {(r.note === undefined ? r.buttons : r.buttons.filter(b => b.variant !== 'link')).length > 0 && (
+          {(r.note === undefined ? r.buttons : r.buttons.filter(b => b.variant !== 'link')).filter(b => !isBreatheOff(b)).length > 0 && (
             <Box flexDirection="row" flexWrap="wrap" alignItems="flex-start" gap={1}>
-              {(r.note === undefined ? r.buttons : r.buttons.filter(b => b.variant !== 'link')).map(answer)}
+              {(r.note === undefined ? r.buttons : r.buttons.filter(b => b.variant !== 'link')).filter(b => !isBreatheOff(b)).map(answer)}
             </Box>
           )}
         </Box>
@@ -269,6 +294,7 @@ export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JS
       const chip = m.heading === undefined ? r.chip : undefined
       const hasLine = first !== undefined || chip !== undefined || r.source !== undefined || r.breathe === true
       const inputs = Input === undefined ? [] : (r.inputs ?? [])
+      const breathes = r.breathe === true && Svg !== undefined
 
       if (hasLine) {
         items.push({
@@ -279,21 +305,42 @@ export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JS
           node: (
             <Box flexDirection="row" alignItems="flex-start" gap={1}>
               {first !== undefined && <Box flexShrink={1} minWidth={0}>{firstLine(r, first)}</Box>}
-              {r.breathe === true && Svg !== undefined && (
-                <Box key="breathe" flexDirection="row" alignItems="center" gap={1} flexShrink={0}>
-                  <Svg source={BREATHE_SVG} alt={t('breathe.alt')} width={28} height={28} isInteractive />
-                  <Text size="caption" color={MUTED}>
-                    {t('breathe.caption')}
-                  </Text>
-                </Box>
-              )}
               {chip !== undefined && <Box flexShrink={0}><Text color={RISK}>{`⚠ ${chip}`}</Text></Box>}
               {r.source !== undefined && <Box flexShrink={0}><Text mono color={WARN}>{stampOf(r.source)}</Text></Box>}
+              {/* "Turn off" at the right edge of the Working line, like Details on the Primary row. */}
+              {breathes && <Box flexGrow={1} />}
+              {breathes && <Box flexShrink={0}>{r.buttons.filter(isBreatheOff).map(button)}</Box>}
             </Box>
           ),
         })
-        // The 28 px circle is taller than one row (20 px): the breathing line takes two.
-        y += r.breathe === true ? 2 : 1
+        y += 1
+      }
+      // The breathing block, centred across the band: the light invitation (1 row), then the circle and
+      // its phase word (4 rows).
+      if (breathes && Svg !== undefined) {
+        items.push({
+          key: `row-${i}-breathe-invite`,
+          y,
+          x: INSET,
+          width: inner,
+          node: (
+            <Box flexDirection="row" justifyContent="center">
+              <Text size="caption" color={MUTED} wrap="truncate-end">{t('breathe.invite')}</Text>
+            </Box>
+          ),
+        })
+        items.push({
+          key: `row-${i}-breathe`,
+          y: y + 1,
+          x: INSET,
+          width: inner,
+          node: (
+            <Box flexDirection="row" justifyContent="center">
+              <Svg source={breatheSvg(breatheWords())} alt={t('breathe.alt')} width={BREATHE_W} height={BREATHE_H} isInteractive />
+            </Box>
+          ),
+        })
+        y += 1 + BREATHE_ROWS
       }
       // The stand-up nudge: its muted line, and the quiet "Not now" on the same line.
       if (r.note !== undefined) {
@@ -370,7 +417,7 @@ export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JS
       }
 
       // With a note the quiet link is drawn on the note's line.
-      const rowButtons = r.note === undefined ? r.buttons : r.buttons.filter(b => b.variant !== 'link')
+      const rowButtons = (r.note === undefined ? r.buttons : r.buttons.filter(b => b.variant !== 'link')).filter(b => !isBreatheOff(b))
       if (rowButtons.length > 0) {
         // Plan rule R8: one blank row between blocks (the question and its buttons are two blocks). I dropped it in 0.1.25 and the buttons touched the text (seen 14 Nov 13:18).
         if (hasLine || more.length > 0) y += 1
