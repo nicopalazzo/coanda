@@ -67,7 +67,7 @@ export type Asked = { text: string; options: Suggestion[]; from: 'inferred' }
 // Where the work stands after a reply: starting something, a question to answer, or neither.
 export type Moment = 'start' | 'question' | 'other'
 
-export type PartId = 'primary' | 'lane' | 'now' | 'next' | 'question' | 'answers' | 'draftGate' | 'shelf'
+export type PartId = 'primary' | 'lane' | 'now' | 'next' | 'question' | 'answers' | 'draftGate' | 'shelf' | 'breathe'
 export type Lane = { id: string; outcome: string; endDay?: string; endText?: string } // endDay: 'YYYY-MM-DD'
 export type FocusResult = { status: 'ok' | 'none' | 'closed' | 'unreadable'; primary: string; laneId: string; lanes: Lane[]; closedAt?: string }
 export type SessionPrimary =
@@ -181,6 +181,7 @@ export type BandAction =
   | { kind: 'send'; text: string; label: string } // a suggested answer
   | { kind: 'dismiss' } // "Not for me" on a guessed question: the guess is dropped, nothing is sent
   | { kind: 'standupDismiss' } // "Not now" on the stand-up line: hides it and resets the count
+  | { kind: 'breatheOff' } // "Turn off" beside the breathing circle: it stops for good (back with /coanda-breathe)
   | { kind: 'details' } // the Primary row's "Details": the "done when" line and the Lane
   // The Setup moment. `value` is what the field holds; `submit` is Enter in the field.
   | { kind: 'setupType'; field: 'primary'; value: string; submit?: true }
