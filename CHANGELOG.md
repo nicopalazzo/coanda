@@ -2,6 +2,14 @@
 
 One line per release. Newest first.
 
+## 0.1.66: docs, privacy, import check, CI
+
+- Privacy: the private working journal (`STATUS.md`) and the project handover are no longer published; they are in `.gitignore`. Links to private pages were removed from the design prototypes.
+- README: every registered command, the features it did not mention (breathing circle, stand-up nudge, Mirror nudge, shutdown, day record and wins journal, KPI page), a new section "What Coanda can reach", what stays after uninstall, and a contact address. It no longer says Coanda "only reads" and sends nothing: it lists what Coanda reads, writes, runs and sends.
+- New `DECISIONS.md` (the main choices and why), `SERVICES.md` (outside services and what happens when each fails), `SECURITY.md` (private reports, what is stored where) and `.github/CODEOWNERS`.
+- The import check passes again: `layout` and `demo` are listed as shell files, and a new rule keeps `layout` free of state, files, settings and the clock.
+- CI: GitHub runs the import check on each push and pull request.
+
 ## 0.1.65: the calmer breathing circle joins main
 
 - The breathing circle work (below, first numbered 0.1.63 on its own branch) is now on `main` together with 0.1.64's Mirror nudge and 0.1.63's question wrapping. One blank row now sits under the Working line before the invitation, and the circle's centre is 3 px lower so it keeps air under that line.
