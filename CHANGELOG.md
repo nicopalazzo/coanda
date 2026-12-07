@@ -2,7 +2,19 @@
 
 One line per release. Newest first.
 
-## 0.1.63: a calmer breathing circle
+## 0.1.65: the calmer breathing circle joins main
+
+- The breathing circle work (below, first numbered 0.1.63 on its own branch) is now on `main` together with 0.1.64's Mirror nudge and 0.1.63's question wrapping. One blank row now sits under the Working line before the invitation, and the circle's centre is 3 px lower so it keeps air under that line.
+
+## 0.1.64: Mirror's nudge in the band
+
+- Coanda's side of the Mirror band contract v1: it writes a heartbeat to `$MIRROR_HOME/band.json` (else `~/.mirror/band.json`) every 30 s, and shows Mirror's held-message nudge (`nudge-now.json`, only for this session and only when Mirror says "band") with Check it, Send anyway, Snooze, Dismiss, and Turn off Mirror in Details. Each press writes `answers[session]` to `band.json`. Nothing is written when Mirror's folder is not there.
+
+## 0.1.63: a long question no longer sits under its buttons
+
+- A question that wraps to two lines (for example with the orange `inferred` tag beside it) now pushes its buttons down a row, so the second line is no longer drawn under them. The line count leaves room for the tag. A two-line question still fits the band's 9 rows.
+
+## 0.1.63 (branch `fix/breathe-centered`): a calmer breathing circle
 
 - During runs longer than 30 s, the breathing circle now sits centred under the Working line and is bigger (60 px, up from 28 px), with a faint ring at its full size. Under it, "Breathe in · Hold · Breathe out · Hold" changes in step with the circle (4 s each). Above it, after one blank row, a light line: "A little mindful moment while you wait".
 - "Turn off" at the right of the Working line hides it for good; `/coanda-breathe` brings it back (or turns it off). While the stand-up nudge shows, the circle steps aside.
