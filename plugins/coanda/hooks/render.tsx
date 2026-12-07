@@ -47,7 +47,8 @@ const STEP_FIELD = 65
 // switching in step with the circle. CSS keyframes inside the SVG (the way the lamp animates), since the
 // band has no script. A light native line above invites; reduced motion holds the circle still, no words.
 export const BREATHE_SECONDS = 16
-// 220 x 80 px: the circle takes 3 rows (60 px), the phase word 1 row (20 px).
+// 220 x 80 px: the circle takes 3 rows (60 px), the phase word 1 row (20 px). Its centre sits 3 px low
+// (cy 33), so the full circle keeps 7 px of air under the invitation line.
 export const BREATHE_W = 220
 export const BREATHE_H = 80
 export const BREATHE_ROWS = 4
@@ -67,7 +68,7 @@ export const breatheSvg = (words: { in: string; hold: string; out: string }): st
     `.p2{animation-delay:4s}.p3{animation-delay:8s}.p4{animation-delay:12s}` +
     `@media (prefers-color-scheme:dark){.p{fill:#a6a59f}}` +
     `@media (prefers-reduced-motion:reduce){.b{animation:none;r:18px}.p{animation:none}}</style>` +
-    `<circle class="r" cx="110" cy="30" r="26"/><circle class="b" cx="110" cy="30" r="10"/>` +
+    `<circle class="r" cx="110" cy="33" r="26"/><circle class="b" cx="110" cy="33" r="10"/>` +
     phase(words.in, 1) + phase(words.hold, 2) + phase(words.out, 3) + phase(words.hold, 4) +
     `</svg>`
   )
@@ -315,9 +316,11 @@ export function renderBand(model: BandModel, draw: Draw, setupRows?: number): JS
         })
         y += 1
       }
-      // The breathing block, centred across the band: the light invitation (1 row), then the circle and
-      // its phase word (4 rows).
+      // The breathing block, centred across the band: one blank row under the Working line (seen 22 Nov
+      // 23:44: the phrase sat tight under it), the light invitation (1 row), then the circle and its phase
+      // word (4 rows).
       if (breathes && Svg !== undefined) {
+        y += 1
         items.push({
           key: `row-${i}-breathe-invite`,
           y,
