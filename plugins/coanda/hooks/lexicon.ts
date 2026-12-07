@@ -27,6 +27,9 @@ export const TODAY_WORDS = ['Today', "Aujourd'hui", 'Hoy', '今天', '今日'] a
 export const PRIMARY_WORDS = ['Primary', 'Priorité', 'Priorite', 'Prioridad', 'Principal', '首要事项', '首要', '今日重点', '重点'] as const
 export const LANE_WORDS = ['Lane', 'Axe', 'Voie', 'Piste', 'Frente', 'Eje', 'Línea', 'Linea', 'Carril', '主线', '赛道', '方向'] as const
 // A closed Primary is marked in capitals (a Primary's own words may hold "cerrado").
+// A question about the person instead of to them ("Will the user reload…?"): the reader's rewording slipped.
+const THIRD_PERSON_WORDS = ['the user', 'the assistant', "l'utilisateur", "l'utilisatrice", "l'assistant", 'el usuario', 'la usuaria', 'el asistente', '用户', '助手'] as const
+export const THIRD_PERSON = new RegExp(anyOf(THIRD_PERSON_WORDS), 'iu')
 export const CLOSED_WORDS = ['CLOSED', 'CLOS', 'CLÔTURÉ', 'CLOTURE', 'FERMÉ', 'CERRADO', 'CERRADA', '已关闭'] as const
 // "by 18 Oct" in each language; a word counts only when a date follows it.
 export const BY_WORDS = [

@@ -1,7 +1,7 @@
 import type { Asked, Card, Moment, Suggestion } from '../types'
 import { isOpen } from './cards'
 import { languageName, currentLang } from './i18n'
-import { OWN } from './lexicon'
+import { OWN, THIRD_PERSON } from './lexicon'
 
 const NEXT_BASE =
   'You read the last exchange between a user and an AI assistant and say where the work stands. ' +
@@ -11,7 +11,7 @@ const NEXT_BASE =
   '"start": the user is beginning a new task, plan or idea and has not yet said in their own words what they want. ' +
   '"question": the assistant\'s reply ENDS by asking the user a question or for a choice. A question listed inside the reply (an open point, a note), or a reply ending on an instruction, is not "question". ' +
   '"other": anything else. ' +
-  'Only for "question", "question" holds the question the assistant asked, rephrased in at most 14 words, and "suggestions" holds up to 3 likely answers {"label": string, "prompt": string}: ' +
+  'Only for "question", "question" holds the last question of the reply copied word for word, still spoken to "you" (never "the user" or "the assistant"); only if it is over 14 words, cut words from it, never reword it; and "suggestions" holds up to 3 likely answers {"label": string, "prompt": string}: ' +
   '"label" at most 4 words and under 26 characters, "prompt" the exact reply in the first person, one sentence. ' +
   'Each answer names a choice, never a plain approval ("go", "ok", "yes", "done"). Leave out "Something else" and "Later": the user types their own answer, and a quiet "Later" exists already. For "start" and "other", "question" is "" and "suggestions" is [].'
 
@@ -76,10 +76,22 @@ export function parseNext(text: string): { moment: Moment; question: string; don
   return { moment: suggestions.length > 0 ? 'question' : 'other', question: '', done: '', next: '', suggestions }
 }
 
+// The reply's last question, as Claude wrote it: the last run of words ending in "?" (markdown marks dropped).
+export function lastQuestion(answer: string): string {
+  const all = answer.replace(/[*_`]/g, '').match(/[^.!?。！？\n]*[?？]/gu) ?? []
+
+  return (all.at(-1) ?? '').trim().slice(0, 200)
+}
+
 // A question the model found in the reply's prose: always marked inferred (v3), never a tool fact.
+// The model may still write it about "the user"; then the reply's own last question is shown instead.
 // Nothing to ask (another moment, or an empty question) gives null.
-export function toAsked(got: { moment: Moment; question: string; suggestions: Suggestion[] }): Asked | null {
-  return got.moment === 'question' && got.question !== '' ? { text: got.question, options: got.suggestions, from: 'inferred' } : null
+export function toAsked(got: { moment: Moment; question: string; suggestions: Suggestion[] }, answer = ''): Asked | null {
+  if (got.moment !== 'question' || got.question === '') return null
+
+  const own = THIRD_PERSON.test(got.question) ? lastQuestion(answer) : ''
+
+  return { text: own || got.question, options: got.suggestions, from: 'inferred' }
 }
 
 // What the band asks: a structured question always wins. The oldest open card of this session

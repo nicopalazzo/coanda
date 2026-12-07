@@ -12,7 +12,7 @@ import { close, supersede, toCard } from './cards'
 import { goalsMessage, proposalLane, proposalMessage, proposalText, toProposal } from './goals-ask'
 import { endLabel, goalsState, focusSourceOf, laneText, parseFocus, parseFocusMd, parsePlain, primaryText, shortPrimary } from './focus'
 import { claudeConfigDir } from './io'
-import { parseNext, parseSuggestions, questionToShow, toAsked } from './next'
+import { lastQuestion, parseNext, parseSuggestions, questionToShow, toAsked } from './next'
 import { applyPlan, lastOutcomeStep, noteCall } from './plan'
 import { blankOf } from './question'
 import { SHUTDOWN_FALLBACK, carriedStep, checkShutdown, isShutdownPhrase, nextDay, shutdownDue } from './shutdown'
@@ -73,6 +73,19 @@ test('a CLOSED Primary shows as closed, with no lane', () => {
   expect(parseFocusMd(closed)).toMatchObject({ status: 'closed', primary: '', laneId: '', closedAt: '12:44' })
   expect(primaryText(parseFocusMd(closed))).toBe('Closed 12:44 · no Primary set')
   expect(primaryText(parseFocus('## Today\n- **Primary (28 Oct): x. CLOSED by N.**\n'))).toBe('Closed · no Primary set')
+})
+
+test('after a switch, the open Primary below a CLOSED one wins', () => {
+  const switched =
+    '## Today\n- **Primary (switch, 7 Dec, 13:38, N): suite clean slate. Lane 3.** CLOSED 15:29: done.\n' +
+    '- **Primary (switch, 7 Dec, 15:29, N): People Dance Here follow-up, Business lane.**\n'
+
+  expect(parseFocusMd(switched)).toMatchObject({ status: 'ok', primary: 'People Dance Here follow-up, Business lane.' })
+  expect(primaryText(parseFocusMd(switched))).toBe('People Dance Here follow-up')
+
+  const allClosed = '## Today\n- **Primary (N): a. CLOSED 12:00**\n- **Primary (N): b. CLOSED 15:29**\n'
+
+  expect(parseFocusMd(allClosed)).toMatchObject({ status: 'closed', closedAt: '15:29' })
 })
 
 test('AD-5: the plain parser takes the first non-empty line and no Lanes', () => {
@@ -502,6 +515,21 @@ test('a question found in prose is inferred; a structured card of this session a
   expect(questionToShow([cardOf('c9', { sessionId: 's2' }), mine], 's1', asked)).toEqual({ card: mine })
   expect(questionToShow([cardOf('c9', { sessionId: 's2' })], 's1', asked)).toEqual({ asked })
   expect(questionToShow([], 's1', null)).toBeNull()
+})
+
+test('a question reworded about "the user" falls back to the reply\'s own last question', () => {
+  const answer =
+    '📦 **The fix is installed.** It goes live once the plugin reloads.\n\n---\n\n' +
+    'Will you type `/reload-plugins` in the Histoires session (or start a new session), then send me a screenshot of the next card?'
+  const own = 'Will you type /reload-plugins in the Histoires session (or start a new session), then send me a screenshot of the next card?'
+
+  expect(lastQuestion(answer)).toBe(own)
+  expect(toAsked({ moment: 'question', question: 'Will the user reload plugins and send a screenshot of the next card?', suggestions: [] }, answer)?.text).toBe(own)
+  expect(toAsked({ moment: 'question', question: "L'utilisateur va-t-il recharger ?", suggestions: [] }, answer)?.text).toBe(own)
+  // A question already spoken to "you" is kept as the model gave it.
+  expect(toAsked({ moment: 'question', question: 'Will you reload and send a screenshot?', suggestions: [] }, answer)?.text).toBe('Will you reload and send a screenshot?')
+  // No question in the reply: the model's words stay rather than nothing.
+  expect(toAsked({ moment: 'question', question: 'Should the assistant stop?', suggestions: [] }, 'Done.')?.text).toBe('Should the assistant stop?')
 })
 
 // =============================================================================================

@@ -132,7 +132,7 @@ async function classify($: State & Pick<EngineInterface, 'model'>, p: Pending) {
   await updateNextUp($, () => got.next)
   await updateDoneLast($, () => got.done)
   // A question Claude asks wins over a fresh task list: the start moment only fills the silence.
-  const asked = toAsked(got)
+  const asked = toAsked(got, p.answer)
   const now = asked !== null ? 'question' : p.isFresh ? 'start' : got.moment
   await updateMoment($, () => now)
   await updateSuggestions($, () => (now === 'start' ? [] : got.suggestions))
