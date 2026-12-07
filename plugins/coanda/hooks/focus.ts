@@ -113,7 +113,10 @@ const CLOSED_TIME = new RegExp(String.raw`${CLOSED}[^\n]*?(\d{1,2}[:：]\d{2})`,
 export function parseFocusMd(text: string, now?: number): FocusResult {
   const lanes = lanesOf(text, now)
   const today = text.split(/^## /m).find(part => TODAY_START.test(part))
-  const line = today?.split('\n').find(one => PRIMARY_MARK.test(one))
+  // A switch adds a new Primary line below the old one, which gets marked CLOSED. The open line wins;
+  // with every line closed, the last one gives the closing time.
+  const marked = today?.split('\n').filter(one => PRIMARY_MARK.test(one)) ?? []
+  const line = marked.find(one => !isClosed(one)) ?? marked.at(-1)
 
   if (line === undefined) return { ...NO_FOCUS, lanes }
 

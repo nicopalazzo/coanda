@@ -11,7 +11,7 @@ const NEXT_BASE =
   '"start": the user is beginning a new task, plan or idea and has not yet said in their own words what they want. ' +
   '"question": the assistant\'s reply ENDS by asking the user a question or for a choice. A question listed inside the reply (an open point, a note), or a reply ending on an instruction, is not "question". ' +
   '"other": anything else. ' +
-  'Only for "question", "question" holds the question the assistant asked, rephrased in at most 14 words, and "suggestions" holds up to 3 likely answers {"label": string, "prompt": string}: ' +
+  'Only for "question", "question" holds the question the assistant asked, addressed to the user as "you" the way the assistant asked it (never "the user" or "the assistant"), keeping its own words where they fit, at most 14 words, and "suggestions" holds up to 3 likely answers {"label": string, "prompt": string}: ' +
   '"label" at most 4 words and under 26 characters, "prompt" the exact reply in the first person, one sentence. ' +
   'Each answer names a choice, never a plain approval ("go", "ok", "yes", "done"). Leave out "Something else" and "Later": the user types their own answer, and a quiet "Later" exists already. For "start" and "other", "question" is "" and "suggestions" is [].'
 

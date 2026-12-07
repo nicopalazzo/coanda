@@ -75,6 +75,19 @@ test('a CLOSED Primary shows as closed, with no lane', () => {
   expect(primaryText(parseFocus('## Today\n- **Primary (28 Oct): x. CLOSED by N.**\n'))).toBe('Closed · no Primary set')
 })
 
+test('after a switch, the open Primary below a CLOSED one wins', () => {
+  const switched =
+    '## Today\n- **Primary (switch, 7 Dec, 13:38, N): suite clean slate. Lane 3.** CLOSED 15:29: done.\n' +
+    '- **Primary (switch, 7 Dec, 15:29, N): People Dance Here follow-up, Business lane.**\n'
+
+  expect(parseFocusMd(switched)).toMatchObject({ status: 'ok', primary: 'People Dance Here follow-up, Business lane.' })
+  expect(primaryText(parseFocusMd(switched))).toBe('People Dance Here follow-up')
+
+  const allClosed = '## Today\n- **Primary (N): a. CLOSED 12:00**\n- **Primary (N): b. CLOSED 15:29**\n'
+
+  expect(parseFocusMd(allClosed)).toMatchObject({ status: 'closed', closedAt: '15:29' })
+})
+
 test('AD-5: the plain parser takes the first non-empty line and no Lanes', () => {
   expect(parsePlain('\n\n  Ship the intake form  \nmore\n')).toEqual({ status: 'ok', primary: 'Ship the intake form', laneId: '', lanes: [] })
   expect(parsePlain('  \n\n').status).toBe('none')
