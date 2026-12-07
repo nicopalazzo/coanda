@@ -11,7 +11,7 @@ import { carriedStep, shutdownDue, shutdownFallback } from './shutdown'
 import { chipsOf, headline, isDue, winsOf } from './wins'
 
 // The one function that decides what the band shows. Rebuilt 13 Nov 2026 from the v3 display rules
-// (docs/handover-coanda.md): weight follows the job, exceptions only, typing is the person's own
+// (design notes, kept out of this repository): weight follows the job, exceptions only, typing is the person's own
 // answer, one quiet exit, a budget. Every button is data: a key, a label and the action dispatch()
 // in register.tsx carries out. Order: Setup, idle stage, Sent, a question, Working, Resting.
 export function bandModel(s: Snapshot): BandModel {
