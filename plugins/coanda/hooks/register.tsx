@@ -116,7 +116,7 @@ import {
   updateSuggestions,
   NO_DRAFT,
 } from './state'
-import { NO_SETUP, readChosenLang, setChosenLang, addCard, answerWins, closeCard, deferCard, finishSetup, loadSetup, loadShutdown, loadTypedPrimary, loadWins, noteWins, openWins, readFocusSource, loadKpi, noteKpi, setKpiMode, restore, setFocus, setShutdown, setTypedPrimary } from './store'
+import { NO_SETUP, readChosenLang, setChosenLang, addCard, answerWins, closeCard, deferCard, finishSetup, loadSetup, loadShutdown, loadTypedPrimary, loadWins, noteWins, openWins, readFocusSource, loadKpi, noteKpi, setKpiMode, restore, setFocus, setPartOff, setShutdown, setTypedPrimary } from './store'
 
 // The shell's wiring: one handler per host event, each a short run of named calls; snapshot()
 // gathers what the band reads; dispatch() is the only place a press is carried out.
@@ -502,6 +502,9 @@ async function dispatch($: Presser, action: BandAction): Promise<void> {
     case 'standupDismiss':
       await updateStandup($, now => ({ ...now, streak: 0 }))
       return
+    case 'breatheOff':
+      await setPartOff($, 'breathe', true)
+      return
     case 'details':
       await updateDetailsOpen($, open => !open)
       return
@@ -582,6 +585,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'coanda-baseline', description: t('cmd.baseline.desc') })
     await $.command.register({ name: 'coanda-language', description: t('cmd.language.desc') })
     await $.command.register({ name: 'coanda-kpi', description: t('cmd.kpi.desc') })
+    await $.command.register({ name: 'coanda-breathe', description: t('cmd.breathe.desc') })
     await $.command.register({ name: 'coanda-grid', description: 'Show or hide the grid page: rulers in cells, spacing steps, text sizes, contrast (for design checks)' })
 
     // A reload at the end of a turn loses its turn.complete: read the answer kept while it was written.
@@ -870,6 +874,16 @@ export const register: Register = on => {
     await refreshFocus($)
 
     return { text: lang === null ? t('cmd.language.auto', { name: nativeName(currentLang()) }) : t('cmd.language.set', { name: nativeName(lang) }) }
+  })
+
+  // /coanda-breathe: the breathing circle during long runs, back on after "Turn off" (or off again).
+  on('command.run', { command: 'coanda-breathe' }, async $ => {
+    const setup = await loadSetup($)
+    const isOff = (setup?.partsOff ?? []).includes('breathe')
+    await setPartOff($, 'breathe', !isOff)
+    $.ui.invalidate('ui.render')
+
+    return { text: isOff ? t('cmd.breathe.on') : t('cmd.breathe.off') }
   })
 
   on('command.run', { command: 'coanda-kpi' }, async $ => {

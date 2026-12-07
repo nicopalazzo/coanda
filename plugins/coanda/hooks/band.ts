@@ -103,7 +103,11 @@ function mirrorRow(nudge: MirrorNudge): BandRow {
 function withNudge(row: BandRow, s: Snapshot): BandRow {
   if (!nudgeShows(s.standup, s.now, s.isWorking)) return row
 
-  return { ...row, note: nudgeText(s.standup), buttons: [...row.buttons, { key: 'standup-dismiss', label: t('nudge.dismiss'), variant: 'link', action: { kind: 'standupDismiss' } }] }
+  // The nudge takes the row's one link: the breathing circle and its "Turn off" step aside meanwhile.
+  const { breathe: _breathe, ...rest } = row
+  const buttons = row.buttons.filter(one => one.action.kind !== 'breatheOff')
+
+  return { ...rest, note: nudgeText(s.standup), buttons: [...buttons, { key: 'standup-dismiss', label: t('nudge.dismiss'), variant: 'link', action: { kind: 'standupDismiss' } }] }
 }
 
 // The day record: how many things moved, the wins as chips, one primary button, one quiet exit.
@@ -150,7 +154,7 @@ function cardRow(card: Card, waiting: number): BandRow {
   }
 }
 
-// A run longer than this shows the breathing circle beside the Working line.
+// A run longer than this shows the breathing circle under the Working line.
 export const BREATHE_AFTER_MS = 30_000
 
 // SHUTDOWN: one question, one field with "Save" after it (Enter does the same), the quiet "Skip".
@@ -184,8 +188,11 @@ function workingRow(s: Snapshot): BandRow {
   const text = at < 0 ? t('now.working') : t('now.step', { text: steps[at]!.content, n: at + 1, m: steps.length })
 
   const isLong = s.workingSince !== null && s.now - s.workingSince >= BREATHE_AFTER_MS
+  // Turned off with its "Turn off" link (kept in the setup); /coanda-breathe brings it back.
+  const breathes = isLong && !s.setup.partsOff.includes('breathe')
+  const off: BandButton = { key: 'breathe-off', label: t('breathe.off'), variant: 'link', action: { kind: 'breatheOff' } }
 
-  return { part: 'now', label: t('now.label'), text: [text], ...(isLong ? { breathe: true as const } : {}), buttons: [] }
+  return { part: 'now', label: t('now.label'), text: [text], ...(breathes ? { breathe: true as const } : {}), buttons: breathes ? [off] : [] }
 }
 
 // Resting: one NOW line. A finished task list is a tool fact; the model's "done" is a guess, stamped.

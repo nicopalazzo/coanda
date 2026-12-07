@@ -4,7 +4,7 @@ import { expect, mock, test } from 'claude-code/testing'
 
 import type { BandModel, BandRow, Card, Setup, Snapshot, Step } from '../types'
 import { BREATHE_AFTER_MS, bandModel, overBudget } from './band'
-import { BREATHE_SECONDS, BREATHE_SVG, LABEL_WIDTH } from './render'
+import { BREATHE_H, BREATHE_ROWS, BREATHE_SECONDS, BREATHE_W, LABEL_WIDTH, breatheSvg } from './render'
 import { linesOf } from './layout'
 import { setLang, t } from './i18n'
 import type { Lang } from './i18n'
@@ -991,7 +991,7 @@ test('Setup: with no home directory nothing is read and it says nothing was foun
 test('/coanda-setup opens Setup again with the goals file read afresh; "Looks right" closes it', async ($, on) => {
   const { ui, commands, saved } = await bandOver($, on, { setup: SETUP_FILE('/data/goals.md'), files: { '/data/goals.md': GOALS_TEXT }, env: { HOME: '/home/n' } })
 
-  expect(commands).toEqual(['coanda-setup', 'coanda-today', 'coanda-specimen', 'coanda-demo', 'coanda-shutdown', 'coanda-baseline', 'coanda-language', 'coanda-kpi', 'coanda-grid'])
+  expect(commands).toEqual(['coanda-setup', 'coanda-today', 'coanda-specimen', 'coanda-demo', 'coanda-shutdown', 'coanda-baseline', 'coanda-language', 'coanda-kpi', 'coanda-breathe', 'coanda-grid'])
   expect(await primaryOf(ui)).toBe('◎ Ship the v0.1 install')
   await $.command.run({ command: 'coanda-setup' } as never)
   expect(await texts(ui)).toContain('SET UP YOUR GOALS')
@@ -1062,19 +1062,39 @@ test('breathe while it builds: only Working, only after 30 s, asks nothing, with
   expect(nowRow(run({ workingSince: null })).breathe).toBeUndefined()
   // Resting never breathes, even with a start time left over.
   expect(nowRow(bandModel(snap({ isWorking: false, workingSince: NOW - 90_000 }))).breathe).toBeUndefined()
-  // It adds no button and no row.
+  // It adds one quiet link ("Turn off") and no row, so it stays within the budget.
   const long = run({ workingSince: NOW - 90_000 })
-  expect(nowRow(long).buttons).toEqual([])
+  expect(nowRow(long).buttons.map(one => [one.key, one.variant, one.action.kind])).toEqual([['breathe-off', 'link', 'breatheOff']])
   expect(overBudget(long)).toEqual([])
+  // Turned off, it stays off: no circle, no link.
+  const off = run({ workingSince: NOW - 90_000, setup: { ...SETUP_DONE, partsOff: ['breathe'] } })
+  expect(nowRow(off).breathe).toBeUndefined()
+  expect(nowRow(off).buttons).toEqual([])
+  // The stand-up nudge takes the row's one link: the circle steps aside meanwhile.
+  const nudged = run({ workingSince: NOW - 90_000, standup: { streak: 99, lastEndAt: NOW } })
+  expect(nowRow(nudged).breathe).toBeUndefined()
+  expect(nowRow(nudged).buttons.map(one => one.key)).toEqual(['standup-dismiss'])
+  expect(overBudget(nudged)).toEqual([])
 })
 
-test('breathe drawing: a Dusk circle on a 16 s keyframe loop and a fixed muted caption', () => {
+test('breathe drawing: a centred Dusk circle with its ring, phase words in step, 16 s, a light invitation', () => {
+  const svg = breatheSvg({ in: 'Breathe in', hold: 'Hold', out: 'Breathe out' })
   expect(BREATHE_SECONDS).toBe(16)
-  expect(BREATHE_SVG).toContain('#5663A8')
-  expect(BREATHE_SVG).toContain('@keyframes')
-  expect(BREATHE_SVG).toContain('16s')
-  expect(BREATHE_SVG).toContain('prefers-reduced-motion')
-  expect(t('breathe.caption')).toBe('one breath while you wait, or ignore it')
+  // 60 px circle (3 rows of 20 px) plus one row for the phase word.
+  expect([BREATHE_W, BREATHE_H, BREATHE_ROWS]).toEqual([220, 80, 4])
+  expect(svg).toContain('#5663A8')
+  expect(svg).toContain('@keyframes')
+  expect(svg).toContain('16s')
+  expect(svg).toContain('prefers-reduced-motion')
+  expect(svg).toContain('r="26"')
+  expect(svg).toContain('animation-delay:4s')
+  expect(svg).toContain('>Breathe in<')
+  expect(svg).toContain('>Breathe out<')
+  expect(svg.match(/>Hold</g)?.length).toBe(2)
+  // Words are escaped inside the SVG.
+  expect(breatheSvg({ in: 'a<b', hold: 'h&h', out: 'o' })).toContain('a&lt;b')
+  expect(t('breathe.invite')).toBe('A little mindful moment while you wait')
+  expect(t('breathe.off')).toBe('Turn off')
 })
 
 test('breathe in the band: appears 30 s into a run, goes when the run ends', async ($, on) => {
@@ -1089,18 +1109,27 @@ test('breathe in the band: appears 30 s into a run, goes when the run ends', asy
     return text
   }
 
-  expect(await look()).not.toContain('one breath while you wait')
+  expect(await look()).not.toContain('A little mindful moment')
   await $.prompt.submit({ text: 'build it', wait: false, origin: { kind: 'composer' } } as never)
   await clock!.advance(29_000)
-  expect(await look()).not.toContain('one breath while you wait')
+  expect(await look()).not.toContain('A little mindful moment')
 
   await clock!.advance(2_000)
   const long = await look()
-  expect(long).toContain('one breath while you wait, or ignore it')
+  expect(long).toContain('A little mindful moment while you wait')
   // The test host draws an Svg as an empty node, so the drawing itself is checked in the test above.
 
+  // "Turn off": gone, and still gone on the next long run; /coanda-breathe brings it back.
+  const one = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true } })
+  await one.press({ key: 'breathe-off' })
+  await one.unmount()
+  expect(await look()).not.toContain('A little mindful moment')
+
+  await $.command.run({ command: 'coanda-breathe' } as never)
+  expect(await look()).toContain('A little mindful moment while you wait')
+
   await done($, 't1', 'ok')
-  expect(await look()).not.toContain('one breath while you wait')
+  expect(await look()).not.toContain('A little mindful moment')
 })
 
 test('Setup opens with the lamp: dark with one button, pulled it plays once, then the plain band stays', async ($, on) => {
