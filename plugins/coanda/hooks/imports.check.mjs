@@ -13,7 +13,10 @@ const here = dirname(fileURLToPath(import.meta.url))
 
 // Pure files: no host calls, no clock, no files.
 const CORE = ['band', 'focus', 'idle', 'time', 'cards', 'plan', 'next', 'question', 'line', 'goals-ask', 'standup', 'shutdown', 'wins', 'kpi', 'i18n', 'words', 'lexicon', 'mirror']
-const SHELL = ['register', 'render', 'grid', 'lab', 'lab-client', 'light', 'stage', 'lamp', 'state', 'store', 'io', 'model', 'demo-run', 'kpi-view']
+// layout and demo draw through render (they import its Draw type, or renderBand), so they are shell, not core.
+// layout is render's placing math (rows, cells, the rule image); the rule just below keeps it free of state,
+// files, settings and the host, so render may use it without reading anything.
+const SHELL = ['register', 'render', 'layout', 'demo', 'grid', 'lab', 'lab-client', 'light', 'stage', 'lamp', 'state', 'store', 'io', 'model', 'demo-run', 'kpi-view']
 
 const sources = Object.fromEntries(
   readdirSync(here)
@@ -80,9 +83,17 @@ check('render.tsx reads no state, no file and no setting, and decides nothing', 
   ...importsOf(sources.render ?? '').flatMap(one => {
     if (one.from.startsWith('claude-code')) return one.isType ? [] : [`render: imports a value from '${one.from}'`]
 
-    return one.from === '../types' || one.from === './line' || one.from === './i18n' ? [] : [`render: imports '${one.from}'`]
+    return one.from === '../types' || one.from === './line' || one.from === './i18n' || one.from === './layout' ? [] : [`render: imports '${one.from}'`]
   }),
   ...(/\$\s*\.\s*\w/.test(sources.render ?? '') ? ['render: calls the host ($.…)'] : []),
+])
+
+// render may import layout only because layout is placing math: it imports types only (never a value), never
+// calls the host and never reads the clock. If layout ever needs more, the render rule above must say so.
+check('layout.tsx is placing math only: type imports, no host call, no clock', [
+  ...importsOf(sources.layout ?? '').flatMap(one => (one.isType ? [] : [`layout: imports a value from '${one.from}'`])),
+  ...(/\$\s*\.\s*\w/.test(sources.layout ?? '') ? ['layout: calls the host ($.…)'] : []),
+  ...(/\bDate\b/.test(sources.layout ?? '') ? ['layout: reads the clock (Date)'] : []),
 ])
 
 // Nothing from one person's machine in the shipped code. Every file under

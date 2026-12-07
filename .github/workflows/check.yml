@@ -1,0 +1,21 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  imports:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      # Coanda's import rules (pure core, one door to the model, no home paths).
+      - run: node plugins/coanda/hooks/imports.check.mjs
+      # `claude plugin test` and `claude plugin validate` need the Claude CLI and a signed-in
+      # account, so they are not run here. Run them on your own machine before a release.
