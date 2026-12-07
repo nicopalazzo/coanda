@@ -4,7 +4,7 @@ One line per release. Newest first.
 
 ## 0.1.63: a calmer breathing circle
 
-- During runs longer than 30 s, the breathing circle now sits centred under the Working line and is bigger (60 px, up from 28 px), with a faint ring at its full size. Under it, "Breathe in · Hold · Breathe out · Hold" changes in step with the circle (4 s each). Above it, a light line: "A little mindful moment while you wait".
+- During runs longer than 30 s, the breathing circle now sits centred under the Working line and is bigger (60 px, up from 28 px), with a faint ring at its full size. Under it, "Breathe in · Hold · Breathe out · Hold" changes in step with the circle (4 s each). Above it, after one blank row, a light line: "A little mindful moment while you wait".
 - "Turn off" at the right of the Working line hides it for good; `/coanda-breathe` brings it back (or turns it off). While the stand-up nudge shows, the circle steps aside.
 
 ## 0.1.62: shutdown only when you end the day
