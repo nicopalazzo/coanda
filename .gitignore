@@ -7,3 +7,7 @@
 # Private working notes: kept on the owner's machine, never published
 STATUS.md
 docs/handover-coanda.md
+
+# Private working notes: any STATUS.md, any handover
+**/STATUS.md
+docs/handover-*.md

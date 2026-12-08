@@ -71,3 +71,8 @@ The main choices behind Coanda: what was decided, when, and why. Dates come from
 
 - **What:** `.github/workflows/check.yml` runs the import check on each push and pull request.
 - **Why:** the import check had been failing without anyone seeing it. `claude plugin test` and `claude plugin validate` need the Claude CLI and an account, so they still run only on the maintainer's computer.
+
+## 2026-12-08: day-one checks (0.1.67)
+
+- **What:** `scripts/check-repo.mjs` runs on GitHub with the import check; `scripts/check-local.sh` runs everything on the maintainer's machine; the pull request template lists the definition of done.
+- **Why:** fix #12 was merged with no version bump or CHANGELOG line, and a type error sat on `main` unseen. The type check and plugin tests cannot run on GitHub: they need the types the Claude app generates (git-ignored) and a signed-in Claude CLI. The repo check is in Node, not Python, because Node is on the approved tools list.
