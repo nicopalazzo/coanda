@@ -2,6 +2,16 @@
 
 One line per release. Newest first.
 
+## Unreleased
+
+## 0.1.67: checks that catch a missed step
+
+- The type check is clean again: the test that waits with `setTimeout` now declares it (the error was on `main` after #12).
+- New `scripts/check-repo.mjs`, run by GitHub on each push and pull request: base files present, the version listed here, private notes not tracked, and in a pull request a code change must add a line here and bump the version.
+- New `scripts/check-local.sh` runs every check on your own machine: repo check, import rules, type check, `claude plugin validate`, `claude plugin test`.
+- The pull request template lists the definition of done; `AGENTS.md` lists what every change needs.
+- Also first released here: the fixes merged in #12 without a version bump (the footer reads the open Primary after a switch; a question copied from the reply stays in "you").
+
 ## 0.1.66: docs, privacy, import check, CI
 
 - Privacy: the private working journal (`STATUS.md`) and the project handover are no longer published; they are in `.gitignore`. Links to private pages were removed from the design prototypes.

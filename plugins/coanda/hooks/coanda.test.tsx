@@ -8,6 +8,9 @@ import { BREATHE_H, BREATHE_ROWS, BREATHE_SECONDS, BREATHE_W, LABEL_WIDTH, breat
 import { linesOf } from './layout'
 import { setLang, t } from './i18n'
 import type { Lang } from './i18n'
+
+// The test runner has a timer, but the plugin's type setup (lib es2023, no DOM, no Node) does not name it.
+declare const setTimeout: (done: (value?: unknown) => void, ms: number) => unknown
 import { close, supersede, toCard } from './cards'
 import { goalsMessage, proposalLane, proposalMessage, proposalText, toProposal } from './goals-ask'
 import { endLabel, goalsState, focusSourceOf, laneText, parseFocus, parseFocusMd, parsePlain, primaryText, shortPrimary } from './focus'

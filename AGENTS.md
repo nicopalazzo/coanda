@@ -21,4 +21,12 @@ Skills I want to learn: to be filled in by Nicolas
 11. Never use my own accounts or keys. Ask me before any action that can't be undone.
 ```
 
+## Every change
+
+- Work on a `feat/…` or `fix/…` branch. Never edit `main`.
+- A bug fix comes with a test that failed before the fix.
+- Bump the version and add a CHANGELOG line in the same pull request.
+- Run `scripts/check-local.sh` before saying done (CI runs only the checks that need no sign-in).
+- Say "seen in the host" only with a screenshot after install; otherwise write "not seen".
+
 Approved on 7 December 2026 by Nicolas Palazzo (owner).
